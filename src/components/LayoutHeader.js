@@ -1,12 +1,18 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Line, Circle } from 'react-native-svg';
 import { colors, spacing } from '../theme';
 
 /**
  * Header untuk layar kontroler: tombol kembali, judul, indikator koneksi.
  */
-export default function LayoutHeader({ title, subtitle, status, onBack }) {
+export default function LayoutHeader({
+  title,
+  subtitle,
+  status,
+  onBack,
+  onOpenCalibration,
+}) {
   const connected = status === 'connected';
   return (
     <View style={styles.row}>
@@ -26,14 +32,58 @@ export default function LayoutHeader({ title, subtitle, status, onBack }) {
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <View style={styles.status}>
-        <View
-          style={[
-            styles.dot,
-            { backgroundColor: connected ? colors.green : colors.textDim },
-          ]}
-        />
-        <Text style={styles.statusText}>{connected ? 'ONLINE' : 'OFFLINE'}</Text>
+      <View style={styles.right}>
+        {onOpenCalibration ? (
+          <Pressable
+            style={styles.calibrationBtn}
+            onPress={onOpenCalibration}
+            hitSlop={8}
+            accessibilityLabel="Kalibrasi">
+            <Svg width={18} height={18} viewBox="0 0 24 24">
+              <Line
+                x1={4}
+                y1={6}
+                x2={20}
+                y2={6}
+                stroke={colors.accent}
+                strokeWidth={2}
+                strokeLinecap="round"
+              />
+              <Circle cx={9} cy={6} r={2.5} fill={colors.accent} />
+              <Line
+                x1={4}
+                y1={12}
+                x2={20}
+                y2={12}
+                stroke={colors.accent}
+                strokeWidth={2}
+                strokeLinecap="round"
+              />
+              <Circle cx={15} cy={12} r={2.5} fill={colors.accent} />
+              <Line
+                x1={4}
+                y1={18}
+                x2={20}
+                y2={18}
+                stroke={colors.accent}
+                strokeWidth={2}
+                strokeLinecap="round"
+              />
+              <Circle cx={11} cy={18} r={2.5} fill={colors.accent} />
+            </Svg>
+          </Pressable>
+        ) : null}
+        <View style={styles.status}>
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: connected ? colors.green : colors.textDim },
+            ]}
+          />
+          <Text style={styles.statusText}>
+            {connected ? 'ONLINE' : 'OFFLINE'}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -70,10 +120,26 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 1,
   },
+  right: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 10,
+  },
+  calibrationBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   status: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 84,
+    minWidth: 68,
     justifyContent: 'flex-end',
   },
   dot: {

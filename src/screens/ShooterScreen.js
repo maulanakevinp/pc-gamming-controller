@@ -11,7 +11,12 @@ import { colors, spacing } from '../theme';
  * Layout shooter/FPS: stick kiri untuk bergerak, touchpad kanan untuk
  * melihat, plus tombol tembak/aim/reload/lompat.
  */
-export default function ShooterScreen({ client, status, onBack }) {
+export default function ShooterScreen({
+  client,
+  status,
+  onBack,
+  onOpenCalibration,
+}) {
   const aimAccum = React.useRef({ x: 0, y: 0 });
 
   const press = name => ({
@@ -26,6 +31,7 @@ export default function ShooterScreen({ client, status, onBack }) {
         subtitle="Dual Stick + Look"
         status={status}
         onBack={onBack}
+        onOpenCalibration={onOpenCalibration}
       />
 
       <View style={styles.body}>

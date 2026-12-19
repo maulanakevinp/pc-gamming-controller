@@ -4,14 +4,20 @@ import LayoutHeader from '../components/LayoutHeader';
 import Joystick from '../components/Joystick';
 import Dpad from '../components/Dpad';
 import ActionButton from '../components/ActionButton';
+import VerticalSlider from '../components/VerticalSlider';
 import TouchSurface from '../components/TouchSurface';
 import { colors, spacing } from '../theme';
 
 /**
  * Layout klasik gamepad: 2 analog stick, D-Pad, 4 tombol aksi,
- * 2 bumper (LB/RB) & 2 trigger (LT/RT).
+ * 2 bumper (LB/RB), 2 trigger (LT/RT), tombol Back/Start & L3/R3.
  */
-export default function GamepadScreen({ client, status, onBack }) {
+export default function GamepadScreen({
+  client,
+  status,
+  onBack,
+  onOpenCalibration,
+}) {
   const press = name => ({
     onPressIn: () => client.setButton(name, true),
     onPressOut: () => client.setButton(name, false),
@@ -24,9 +30,10 @@ export default function GamepadScreen({ client, status, onBack }) {
         subtitle="Dual Analog"
         status={status}
         onBack={onBack}
+        onOpenCalibration={onOpenCalibration}
       />
 
-      {/* Baris bumper / trigger */}
+      {/* Baris bumper & tombol menu Back/Start */}
       <View style={styles.bumpers}>
         <ActionButton
           label="LB"
@@ -35,6 +42,22 @@ export default function GamepadScreen({ client, status, onBack }) {
           textStyle={styles.bumperText}
           {...press('LB')}
         />
+        <View style={styles.menuButtons}>
+          <ActionButton
+            label="BACK"
+            color={colors.panelAlt}
+            style={styles.menuBtn}
+            textStyle={styles.menuText}
+            {...press('back')}
+          />
+          <ActionButton
+            label="START"
+            color={colors.panelAlt}
+            style={styles.menuBtn}
+            textStyle={styles.menuText}
+            {...press('start')}
+          />
+        </View>
         <ActionButton
           label="RB"
           size={58}
@@ -59,6 +82,40 @@ export default function GamepadScreen({ client, status, onBack }) {
             size={128}
             onChange={s => client.update({ dpad: s })}
           />
+        </View>
+
+        {/* Tengah: pedal trigger LT & RT + tombol L3 & R3 */}
+        <View style={styles.center}>
+          <View style={styles.triggers}>
+            <VerticalSlider
+              height={150}
+              label="LT"
+              color={colors.red}
+              onChange={v => client.setAxis('lt', v)}
+            />
+            <VerticalSlider
+              height={150}
+              label="RT"
+              color={colors.green}
+              onChange={v => client.setAxis('rt', v)}
+            />
+          </View>
+          <View style={styles.thumbButtons}>
+            <ActionButton
+              label="L3"
+              size={48}
+              color={colors.panelAlt}
+              textStyle={styles.bumperText}
+              {...press('L3')}
+            />
+            <ActionButton
+              label="R3"
+              size={48}
+              color={colors.panelAlt}
+              textStyle={styles.bumperText}
+              {...press('R3')}
+            />
+          </View>
         </View>
 
         {/* Kanan: stick + tombol aksi */}
@@ -103,6 +160,7 @@ const styles = StyleSheet.create({
   },
   bumpers: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.xl,
     marginTop: spacing.sm,
@@ -110,6 +168,21 @@ const styles = StyleSheet.create({
   bumperText: {
     fontSize: 13,
     color: colors.textDim,
+  },
+  menuButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  menuBtn: {
+    width: 72,
+    height: 34,
+    borderRadius: 17,
+  },
+  menuText: {
+    fontSize: 11,
+    color: colors.textDim,
+    letterSpacing: 0.6,
   },
   main: {
     flex: 1,
@@ -123,6 +196,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  triggers: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 36,
+  },
+  thumbButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+    marginTop: spacing.md,
   },
   spacer: {
     height: 28,

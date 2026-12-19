@@ -11,7 +11,12 @@ import { colors, spacing, radius } from '../theme';
 /**
  * Layout balap: setir, pedal gas/rem, tombol gigi & handbrake.
  */
-export default function RacingScreen({ client, status, onBack }) {
+export default function RacingScreen({
+  client,
+  status,
+  onBack,
+  onOpenCalibration,
+}) {
   const steer = v => client.setAxis('lx', v);
 
   return (
@@ -21,6 +26,7 @@ export default function RacingScreen({ client, status, onBack }) {
         subtitle="Steering + Pedals"
         status={status}
         onBack={onBack}
+        onOpenCalibration={onOpenCalibration}
       />
 
       <View style={styles.body}>

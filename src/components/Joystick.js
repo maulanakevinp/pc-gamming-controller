@@ -14,7 +14,7 @@ import useTouchGesture from './useTouchGesture';
 const Joystick = ({
   size = 160,
   knobRatio = 0.42,
-  throwRatio = 0.7,
+  throwRatio = 1,
   onMove,
   color = '#1f6feb',
   baseColor = '#1c2230',
@@ -31,10 +31,11 @@ const Joystick = ({
   const emit = useCallback(
     (x, y) => {
       if (onMove) {
-        onMove(x / maxThrow, y / maxThrow);
+        const denom = clamp || 1;
+        onMove(x / denom, y / denom);
       }
     },
-    [onMove, maxThrow],
+    [onMove, clamp],
   );
 
   const moveTo = useCallback(

@@ -64,6 +64,23 @@ wss.on('connection', (ws, req) => {
     } catch (e) {
       return;
     }
+    if (msg.type === 'mouse') {
+      if (msg.action !== 'move') {
+        console.log(
+          `seq=${msg.seq} MOUSE ${msg.action} ${msg.button || `dy=${msg.dy}`}`,
+        );
+      }
+      return;
+    }
+    if (msg.type === 'keyboard') {
+      const mods = (msg.modifiers || []).join('+');
+      console.log(
+        `seq=${msg.seq} KEY ${msg.action} ${mods ? `${mods}+` : ''}${
+          msg.key || msg.text || ''
+        }`,
+      );
+      return;
+    }
     if (msg.type !== 'input') {
       return;
     }

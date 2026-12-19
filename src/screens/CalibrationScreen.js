@@ -10,25 +10,35 @@ import Svg, { Path, Line, G } from 'react-native-svg';
 import LayoutHeader from '../components/LayoutHeader';
 import HorizontalSlider from '../components/HorizontalSlider';
 import { colors, radius, spacing } from '../theme';
+import {
+  applyAxisCurve,
+  DEFAULT_AXIS_CALIBRATION,
+} from '../utils/calibration';
 
-/** Visualisasi kurva respons sumbu (deadzone + linearitas). */
-function CurvePreview({ deadzone, linearity }) {
+/** Visualisasi kurva respons sumbu (batas min/max, deadzone, dan linearitas). */
+function CurvePreview({ config }) {
   const w = 240;
   const h = 140;
   const pad = 12;
+
+  const { deadzone, linearity, rawMin, rawMax } = config;
+  const effectiveDeadzone = Math.max(
+    0,
+    Math.min(1, rawMin + deadzone * Math.max(0, rawMax - rawMin)),
+  );
 
   const points = useMemo(() => {
     const pts = [];
     const steps = 60;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps; // 0..1 input
-      const mapped = applyCurve(t, deadzone, linearity);
+      const mapped = applyAxisCurve(t, { deadzone, linearity, rawMin, rawMax });
       const x = pad + t * (w - pad * 2);
       const y = h - pad - mapped * (h - pad * 2);
       pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
     }
     return pts.join(' ');
-  }, [deadzone, linearity]);
+  }, [deadzone, linearity, rawMin, rawMax]);
 
   return (
     <View style={styles.previewWrap}>
@@ -38,11 +48,11 @@ function CurvePreview({ deadzone, linearity }) {
           <Line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} />
           <Line x1={pad} y1={pad} x2={pad} y2={h - pad} />
         </G>
-        {/* garis deadzone */}
+        {/* garis deadzone efektif */}
         <Line
-          x1={pad + deadzone * (w - pad * 2)}
+          x1={pad + effectiveDeadzone * (w - pad * 2)}
           y1={pad}
-          x2={pad + deadzone * (w - pad * 2)}
+          x2={pad + effectiveDeadzone * (w - pad * 2)}
           y2={h - pad}
           stroke={colors.red}
           strokeWidth={1}
@@ -55,29 +65,30 @@ function CurvePreview({ deadzone, linearity }) {
   );
 }
 
-function applyCurve(t, deadzone, linearity) {
-  const clamped = Math.max(0, Math.min(1, t));
-  if (clamped < deadzone) {
-    return 0;
-  }
-  const norm = (clamped - deadzone) / (1 - deadzone || 1);
-  // linearity: 0 = linear, 1 = sangat eksponensial
-  const exp = 1 + linearity * 2.5;
-  return Math.pow(norm, exp);
-}
-
 const AXES = ['LX', 'LY', 'RX', 'RY', 'LT', 'RT', 'STEER'];
 
 /**
- * Layar kalibrasi: deadzone, linearitas, dan pemilihan sumbu.
+ * Layar kalibrasi: deadzone, linearitas, dan batas min/max per sumbu.
  */
-export default function CalibrationScreen({ settings, onChange, onBack, onReset }) {
+export default function CalibrationScreen({
+  status = 'idle',
+  settings,
+  onChange,
+  onBack,
+  onReset,
+}) {
   const [axis, setAxis] = useState('LX');
-  const s = settings || { deadzone: 0.08, linearity: 0.15, rawMin: 0, rawMax: 1 };
+  const axisKey = axis.toLowerCase();
+  const s = settings?.[axisKey] || DEFAULT_AXIS_CALIBRATION;
 
   return (
     <View style={styles.container}>
-      <LayoutHeader title="Kalibrasi" subtitle="Deadzone & Linearitas" status="idle" onBack={onBack} />
+      <LayoutHeader
+        title="Kalibrasi"
+        subtitle={`Sumbu ${axis} • Deadzone & Linearitas`}
+        status={status}
+        onBack={onBack}
+      />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.sectionLabel}>Pilih Sumbu</Text>
@@ -98,7 +109,7 @@ export default function CalibrationScreen({ settings, onChange, onBack, onReset 
           ))}
         </View>
 
-        <CurvePreview deadzone={s.deadzone} linearity={s.linearity} />
+        <CurvePreview config={s} />
 
         <View style={styles.card}>
           <HorizontalSlider
@@ -107,7 +118,7 @@ export default function CalibrationScreen({ settings, onChange, onBack, onReset 
             max={0.5}
             step={0.01}
             value={s.deadzone}
-            onChange={v => onChange({ deadzone: v })}
+            onChange={v => onChange(axisKey, { deadzone: v })}
             color={colors.red}
           />
           <HorizontalSlider
@@ -116,7 +127,7 @@ export default function CalibrationScreen({ settings, onChange, onBack, onReset 
             max={1}
             step={0.05}
             value={s.linearity}
-            onChange={v => onChange({ linearity: v })}
+            onChange={v => onChange(axisKey, { linearity: v })}
             color={colors.purple}
           />
           <HorizontalSlider
@@ -125,7 +136,7 @@ export default function CalibrationScreen({ settings, onChange, onBack, onReset 
             max={0.5}
             step={0.01}
             value={s.rawMin}
-            onChange={v => onChange({ rawMin: v })}
+            onChange={v => onChange(axisKey, { rawMin: v })}
             color={colors.accent}
           />
           <HorizontalSlider
@@ -134,14 +145,21 @@ export default function CalibrationScreen({ settings, onChange, onBack, onReset 
             max={1}
             step={0.01}
             value={s.rawMax}
-            onChange={v => onChange({ rawMax: v })}
+            onChange={v => onChange(axisKey, { rawMax: v })}
             color={colors.green}
           />
         </View>
 
-        <Pressable style={styles.resetBtn} onPress={onReset}>
-          <Text style={styles.resetText}>Reset ke default</Text>
-        </Pressable>
+        <View style={styles.resetRow}>
+          <Pressable
+            style={styles.resetBtn}
+            onPress={() => onReset?.(axisKey)}>
+            <Text style={styles.resetText}>Reset {axis}</Text>
+          </Pressable>
+          <Pressable style={styles.resetBtn} onPress={() => onReset?.()}>
+            <Text style={styles.resetText}>Reset semua</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );
@@ -205,8 +223,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
   },
-  resetBtn: {
+  resetRow: {
+    flexDirection: 'row',
+    gap: 12,
     marginTop: spacing.lg,
+  },
+  resetBtn: {
+    flex: 1,
     alignItems: 'center',
     paddingVertical: 14,
     borderRadius: radius.md,

@@ -5,12 +5,17 @@
  * @format
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors } from './src/theme';
 import { useControllerClient } from './src/net/ControllerClient';
+import {
+  createDefaultCalibration,
+  DEFAULT_AXIS_CALIBRATION,
+} from './src/utils/calibration';
+import { lockLandscape, lockPortrait } from './src/utils/orientation';
 import HomeScreen from './src/screens/HomeScreen';
 import ConnectScreen from './src/screens/ConnectScreen';
 import CalibrationScreen from './src/screens/CalibrationScreen';
@@ -18,6 +23,7 @@ import GamepadScreen from './src/screens/GamepadScreen';
 import RacingScreen from './src/screens/RacingScreen';
 import FlightScreen from './src/screens/FlightScreen';
 import ShooterScreen from './src/screens/ShooterScreen';
+import TouchpadKeyboardScreen from './src/screens/TouchpadKeyboardScreen';
 
 const SCREEN = {
   HOME: 'home',
@@ -26,44 +32,88 @@ const SCREEN = {
   CALIBRATION: 'calibration',
 };
 
-const DEFAULT_SETTINGS = {
-  deadzone: 0.08,
-  linearity: 0.15,
-  rawMin: 0,
-  rawMax: 1,
-};
-
 function App() {
   const [screen, setScreen] = useState(SCREEN.HOME);
+  const [returnScreen, setReturnScreen] = useState(SCREEN.HOME);
   const [template, setTemplate] = useState('gamepad');
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [calibration, setCalibration] = useState(() =>
+    createDefaultCalibration(),
+  );
 
   const { client, status, connect, disconnect } = useControllerClient();
 
-  const openTemplate = useCallback(id => {
+  useEffect(() => {
+    client?.setCalibration(calibration);
+  }, [client, calibration]);
+
+  useEffect(() => {
+    if (screen === SCREEN.CONTROLLER && template === 'touchpad') {
+      lockPortrait();
+    } else {
+      lockLandscape();
+    }
+  }, [screen, template]);
+
+  const openTemplate = useCallback((id: string) => {
     setTemplate(id);
     setScreen(SCREEN.CONTROLLER);
   }, []);
 
-  const updateSettings = useCallback(patch => {
-    setSettings(prev => ({ ...prev, ...patch }));
+  const resetInput = useCallback(() => {
+    client?.update({
+      lx: 0,
+      ly: 0,
+      rx: 0,
+      ry: 0,
+      lt: 0,
+      rt: 0,
+      steer: 0,
+      buttons: {},
+      dpad: { up: false, down: false, left: false, right: false },
+    });
+  }, [client]);
+
+  const openCalibration = useCallback(
+    (fromScreen: string) => {
+      if (fromScreen === SCREEN.CONTROLLER) {
+        resetInput();
+      }
+      setReturnScreen(fromScreen);
+      setScreen(SCREEN.CALIBRATION);
+    },
+    [resetInput],
+  );
+
+  const updateCalibration = useCallback(
+    (axisKey: string, patch: Record<string, number>) => {
+      setCalibration((prev: Record<string, Record<string, number>>) => ({
+        ...prev,
+        [axisKey]: {
+          ...(prev[axisKey] || DEFAULT_AXIS_CALIBRATION),
+          ...patch,
+        },
+      }));
+    },
+    [],
+  );
+
+  const resetCalibration = useCallback((axisKey?: string) => {
+    if (axisKey) {
+      setCalibration((prev: Record<string, Record<string, number>>) => ({
+        ...prev,
+        [axisKey]: { ...DEFAULT_AXIS_CALIBRATION },
+      }));
+      return;
+    }
+    setCalibration(createDefaultCalibration());
   }, []);
 
   const commonControllerProps = {
     client,
     status,
+    onOpenCalibration: () => openCalibration(SCREEN.CONTROLLER),
     onBack: () => {
-      client.update({
-        lx: 0,
-        ly: 0,
-        rx: 0,
-        ry: 0,
-        lt: 0,
-        rt: 0,
-        steer: 0,
-        buttons: {},
-        dpad: { up: false, down: false, left: false, right: false },
-      });
+      resetInput();
       setScreen(SCREEN.HOME);
     },
   };
@@ -83,10 +133,11 @@ function App() {
     case SCREEN.CALIBRATION:
       content = (
         <CalibrationScreen
-          settings={settings}
-          onChange={updateSettings}
-          onReset={() => setSettings(DEFAULT_SETTINGS)}
-          onBack={() => setScreen(SCREEN.HOME)}
+          status={status}
+          settings={calibration}
+          onChange={updateCalibration}
+          onReset={resetCalibration}
+          onBack={() => setScreen(returnScreen)}
         />
       );
       break;
@@ -97,6 +148,14 @@ function App() {
         content = <FlightScreen {...commonControllerProps} />;
       } else if (template === 'shooter') {
         content = <ShooterScreen {...commonControllerProps} />;
+      } else if (template === 'touchpad') {
+        content = (
+          <TouchpadKeyboardScreen
+            client={client}
+            status={status}
+            onBack={commonControllerProps.onBack}
+          />
+        );
       } else {
         content = <GamepadScreen {...commonControllerProps} />;
       }
@@ -107,6 +166,7 @@ function App() {
         <HomeScreen
           status={status}
           onSelectTemplate={openTemplate}
+          onOpenCalibration={() => openCalibration(SCREEN.HOME)}
           onOpenSettings={() => setScreen(SCREEN.CONNECT)}
         />
       );
@@ -116,7 +176,7 @@ function App() {
   return (
     <View style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar barStyle="light-content" backgroundColor={colors.bg} />
+        <StatusBar hidden barStyle="light-content" />
         {content}
       </SafeAreaProvider>
     </View>

@@ -10,7 +10,12 @@ import { colors, spacing, radius } from '../theme';
 /**
  * Layout penerbangan: throttle, yoke/stick, rudder, dan tombol fungsi.
  */
-export default function FlightScreen({ client, status, onBack }) {
+export default function FlightScreen({
+  client,
+  status,
+  onBack,
+  onOpenCalibration,
+}) {
   const press = name => ({
     onPressIn: () => client.setButton(name, true),
     onPressOut: () => client.setButton(name, false),
@@ -23,6 +28,7 @@ export default function FlightScreen({ client, status, onBack }) {
         subtitle="Throttle + Yoke"
         status={status}
         onBack={onBack}
+        onOpenCalibration={onOpenCalibration}
       />
 
       <View style={styles.body}>
