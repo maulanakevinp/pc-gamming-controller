@@ -8,12 +8,14 @@ import useTouchGesture from './useTouchGesture';
  * Nilai 0 (bawah) .. 1 (atas).
  *
  * @param {number} height      tinggi track
+ * @param {number} width       lebar track
  * @param {string} label       label di bawah slider
  * @param {string} color       warna isi
  * @param {function} onChange  callback nilai 0..1
  */
 const VerticalSlider = ({
   height = 180,
+  width = 26,
   label,
   color = colors.green,
   onChange,
@@ -43,22 +45,36 @@ const VerticalSlider = ({
   });
 
   const fillHeight = value * height;
+  const isWide = width > 36;
+  const trackRadius = isWide ? radius.md : radius.pill;
+  const thumbWidth = isWide ? width - 8 : 34;
+  const thumbBottom = isWide
+    ? Math.max(4, Math.min(height - 28, fillHeight - 12))
+    : Math.max(0, fillHeight - 12);
 
   return (
     <View style={styles.wrap}>
       <View
-        style={[styles.track, { height }]}
+        style={[
+          styles.track,
+          { height, width, borderRadius: trackRadius },
+        ]}
         {...touch}>
         <View
           style={[
             styles.fill,
+            isWide && styles.fillWide,
             { height: fillHeight, backgroundColor: color },
           ]}
         />
         <View
           style={[
             styles.thumb,
-            { bottom: Math.max(0, fillHeight - 12), borderColor: color },
+            {
+              width: thumbWidth,
+              bottom: thumbBottom,
+              borderColor: color,
+            },
           ]}
         />
       </View>
@@ -83,6 +99,9 @@ const styles = StyleSheet.create({
   fill: {
     width: '100%',
     borderRadius: radius.pill,
+  },
+  fillWide: {
+    borderRadius: 0,
   },
   thumb: {
     position: 'absolute',

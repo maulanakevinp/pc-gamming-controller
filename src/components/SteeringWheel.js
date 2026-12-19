@@ -41,7 +41,7 @@ export function accumulateSteeringAngle(currentAngle, deltaDeg, maxAngle) {
  * @param {function} onChange        callback nilai ternormalisasi -1..1
  */
 const SteeringWheel = ({
-  size = 220,
+  size = 260,
   maxAngle = 450,
   autoCenter = true,
   resetSignal = 0,
@@ -161,6 +161,8 @@ const SteeringWheel = ({
 
   const inner = r * 0.34;
   const rim = r * 0.86;
+  const markerHalfW = Math.max(10, r * 0.11);
+  const markerHalfH = Math.max(6, r * 0.065);
   const ratio = Math.max(-1, Math.min(1, angle / (maxAngle || 1)));
   const atLock = Math.abs(ratio) >= 0.99;
   const roundedDeg = Math.round(angle);
@@ -207,9 +209,9 @@ const SteeringWheel = ({
             />
             {/* Penanda atas */}
             <Path
-              d={`M ${r - 10} ${r - rim + 6} L ${r} ${r - rim - 6} L ${r + 10} ${
-                r - rim + 6
-              } Z`}
+              d={`M ${r - markerHalfW} ${r - rim + markerHalfH} L ${r} ${
+                r - rim - markerHalfH
+              } L ${r + markerHalfW} ${r - rim + markerHalfH} Z`}
               fill={atLock ? colors.amber : colors.accent}
             />
           </G>

@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  useWindowDimensions,
+} from 'react-native';
 import LayoutHeader from '../components/LayoutHeader';
 import SteeringWheel from '../components/SteeringWheel';
 import VerticalSlider from '../components/VerticalSlider';
@@ -27,6 +33,13 @@ export default function RacingScreen({
   const [maxAngle, setMaxAngle] = useState(450); // Default 900° (ETS2)
   const [autoCenter, setAutoCenter] = useState(true);
   const [resetSignal, setResetSignal] = useState(0);
+  const { width, height } = useWindowDimensions();
+
+  const shortSide = Math.min(width, height);
+  const longSide = Math.max(width, height);
+  const wheelSize = Math.round(
+    Math.max(210, Math.min(300, shortSide - 116, longSide * 0.34)),
+  );
 
   const steer = v => client.setAxis('lx', v);
 
@@ -41,21 +54,18 @@ export default function RacingScreen({
       />
 
       <View style={styles.body}>
-        {/* Kiri: setir multi-putaran + D-Pad kecil */}
+        {/* Kiri: setir multi-putaran */}
         <View style={styles.left}>
           <SteeringWheel
-            size={180}
+            size={wheelSize}
             maxAngle={maxAngle}
             autoCenter={autoCenter}
             resetSignal={resetSignal}
             onChange={steer}
           />
-          <View style={styles.dpadWrap}>
-            <Dpad size={96} onChange={s => client.update({ dpad: s })} />
-          </View>
         </View>
 
-        {/* Tengah: pengaturan derajat putaran & auto-center */}
+        {/* Tengah: pengaturan derajat putaran, auto-center & D-Pad */}
         <View style={styles.center}>
           <Text style={styles.centerLabel}>PUTARAN SETIR</Text>
           <View style={styles.modeRow}>
@@ -92,6 +102,10 @@ export default function RacingScreen({
             style={styles.centerBtn}>
             <Text style={styles.centerBtnText}>Luruskan Setir (0°)</Text>
           </Pressable>
+
+          <View style={styles.dpadWrap}>
+            <Dpad size={112} onChange={s => client.update({ dpad: s })} />
+          </View>
         </View>
 
         {/* Kanan: pedal + gigi */}
@@ -99,6 +113,7 @@ export default function RacingScreen({
           <View style={styles.pedals}>
             <VerticalSlider
               height={170}
+              width={72}
               label="REM"
               color={colors.red}
               onChange={v => client.setAxis('lt', v)}
@@ -106,6 +121,7 @@ export default function RacingScreen({
             <View style={styles.pedalGap} />
             <VerticalSlider
               height={170}
+              width={72}
               label="GAS"
               color={colors.green}
               onChange={v => client.setAxis('rt', v)}
@@ -171,19 +187,19 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   left: {
-    flex: 0.34,
+    flex: 0.38,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dpadWrap: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   center: {
-    flex: 0.32,
+    flex: 0.28,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: spacing.sm,
+    gap: 7,
+    paddingHorizontal: spacing.xs,
   },
   centerLabel: {
     color: colors.textDim,
@@ -258,7 +274,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   pedalGap: {
-    width: 50,
+    width: 26,
   },
   gears: {
     flexDirection: 'row',
