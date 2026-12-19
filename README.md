@@ -7,7 +7,7 @@ Dibangun dengan **React Native 0.88**.
 
 - 🎮 **5 template layout**
   - **Gamepad** — dual analog stick, D-Pad, tombol A/B/X/Y, LB/RB, pedal analog **LT/RT**, **Back/Start**, dan **L3/R3**.
-  - **Racing** — setir yang bisa diputar, pedal gas & rem, gigi + handbrake.
+  - **Racing** — setir multi-putaran (**270° / 900° ETS2 / 1800°**) dengan auto-center halus & indikator putaran, pedal gas & rem, gigi + handbrake.
   - **Flight** — throttle, rudder, yoke, dan tombol fungsi.
   - **Shooter/FPS** — stick gerak + touchpad untuk melihat (look), tombol fire/aim.
   - **Touchpad & Keyboard** *(mode vertikal / portrait)* — touchpad di bagian atas (geser kursor, ketuk klik kiri, 2 jari untuk scroll & klik kanan, serta tombol klik kiri/tengah/kanan) dan keyboard PC di bagian bawah lengkap dengan tombol **Windows**, **Tab**, **Ctrl**, **Alt**, **Esc**, **Del**, **Home/End**, mode simbol `?123`, dan **Panah (`◀ ▲ ▼ ▶`)**.

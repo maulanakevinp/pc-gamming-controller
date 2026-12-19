@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import LayoutHeader from '../components/LayoutHeader';
 import SteeringWheel from '../components/SteeringWheel';
 import VerticalSlider from '../components/VerticalSlider';
@@ -8,8 +8,15 @@ import Dpad from '../components/Dpad';
 import TouchSurface from '../components/TouchSurface';
 import { colors, spacing, radius } from '../theme';
 
+const WHEEL_MODES = [
+  { label: '270°', maxAngle: 135 },
+  { label: '900°', maxAngle: 450 },
+  { label: '1800°', maxAngle: 900 },
+];
+
 /**
- * Layout balap: setir, pedal gas/rem, tombol gigi & handbrake.
+ * Layout balap / truk (ETS2): setir multi-putaran (270°/900°/1800°),
+ * pedal gas/rem, tombol gigi & handbrake.
  */
 export default function RacingScreen({
   client,
@@ -17,25 +24,74 @@ export default function RacingScreen({
   onBack,
   onOpenCalibration,
 }) {
+  const [maxAngle, setMaxAngle] = useState(450); // Default 900° (ETS2)
+  const [autoCenter, setAutoCenter] = useState(true);
+  const [resetSignal, setResetSignal] = useState(0);
+
   const steer = v => client.setAxis('lx', v);
 
   return (
     <TouchSurface style={styles.container}>
       <LayoutHeader
-        title="Racing"
-        subtitle="Steering + Pedals"
+        title="Racing / Truck"
+        subtitle={`Setir ${maxAngle * 2}° + Pedals`}
         status={status}
         onBack={onBack}
         onOpenCalibration={onOpenCalibration}
       />
 
       <View style={styles.body}>
-        {/* Kiri: setir + D-Pad kecil */}
+        {/* Kiri: setir multi-putaran + D-Pad kecil */}
         <View style={styles.left}>
-          <SteeringWheel size={180} onChange={steer} />
+          <SteeringWheel
+            size={180}
+            maxAngle={maxAngle}
+            autoCenter={autoCenter}
+            resetSignal={resetSignal}
+            onChange={steer}
+          />
           <View style={styles.dpadWrap}>
-            <Dpad size={100} onChange={s => client.update({ dpad: s })} />
+            <Dpad size={96} onChange={s => client.update({ dpad: s })} />
           </View>
+        </View>
+
+        {/* Tengah: pengaturan derajat putaran & auto-center */}
+        <View style={styles.center}>
+          <Text style={styles.centerLabel}>PUTARAN SETIR</Text>
+          <View style={styles.modeRow}>
+            {WHEEL_MODES.map(m => {
+              const active = maxAngle === m.maxAngle;
+              return (
+                <Pressable
+                  key={m.label}
+                  onPress={() => setMaxAngle(m.maxAngle)}
+                  style={[styles.modeChip, active && styles.modeChipActive]}>
+                  <Text
+                    style={[styles.modeText, active && styles.modeTextActive]}>
+                    {m.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            onPress={() => setAutoCenter(prev => !prev)}
+            style={[styles.toggleBtn, autoCenter && styles.toggleBtnActive]}>
+            <Text
+              style={[
+                styles.toggleText,
+                autoCenter && styles.toggleTextActive,
+              ]}>
+              Auto-Center: {autoCenter ? 'ON' : 'OFF'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setResetSignal(n => n + 1)}
+            style={styles.centerBtn}>
+            <Text style={styles.centerBtnText}>Luruskan Setir (0°)</Text>
+          </Pressable>
         </View>
 
         {/* Kanan: pedal + gigi */}
@@ -115,15 +171,85 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   left: {
-    flex: 0.3,
+    flex: 0.34,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dpadWrap: {
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  center: {
+    flex: 0.32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: spacing.sm,
+  },
+  centerLabel: {
+    color: colors.textDim,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  modeChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modeChipActive: {
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
+  },
+  modeText: {
+    color: colors.textDim,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  modeTextActive: {
+    color: '#fff',
+  },
+  toggleBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.md,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  toggleBtnActive: {
+    borderColor: colors.green,
+    backgroundColor: colors.panelAlt,
+  },
+  toggleText: {
+    color: colors.textDim,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  toggleTextActive: {
+    color: colors.green,
+  },
+  centerBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.md,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  centerBtnText: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '600',
   },
   right: {
-    flex: 0.3,
+    flex: 0.34,
     alignItems: 'center',
     justifyContent: 'center',
   },
