@@ -33,6 +33,7 @@ PORT = 9001
 
 # Mapping nama tombol dari aplikasi -> tombol Xbox
 BUTTON_MAP = {
+    # Gamepad standar
     "A": "XUSB_GAMEPAD_A",
     "B": "XUSB_GAMEPAD_B",
     "X": "XUSB_GAMEPAD_X",
@@ -43,7 +44,26 @@ BUTTON_MAP = {
     "R3": "XUSB_GAMEPAD_RIGHT_THUMB",
     "start": "XUSB_GAMEPAD_START",
     "back": "XUSB_GAMEPAD_BACK",
+    # Racing / Truck
+    "gearUp": "XUSB_GAMEPAD_RIGHT_SHOULDER",   # Tombol 6 (RB)
+    "gearDown": "XUSB_GAMEPAD_LEFT_SHOULDER",  # Tombol 5 (LB)
+    "handbrake": "XUSB_GAMEPAD_B",             # Tombol 2 (B)
+    # Shooter / FPS
+    "fire": "XUSB_GAMEPAD_RIGHT_SHOULDER",     # Tombol 6 (RB)
+    "aim": "XUSB_GAMEPAD_LEFT_SHOULDER",       # Tombol 5 (LB)
+    "jump": "XUSB_GAMEPAD_A",                  # Tombol 1 (A)
+    "crouch": "XUSB_GAMEPAD_B",                # Tombol 2 (B)
+    "reload": "XUSB_GAMEPAD_X",                # Tombol 3 (X)
+    # Flight
+    "arm": "XUSB_GAMEPAD_A",                   # Tombol 1 (A)
+    "gear": "XUSB_GAMEPAD_B",                  # Tombol 2 (B)
+    "flapUp": "XUSB_GAMEPAD_RIGHT_SHOULDER",   # Tombol 6 (RB)
+    "flapDown": "XUSB_GAMEPAD_LEFT_SHOULDER",  # Tombol 5 (LB)
+    "trim": "XUSB_GAMEPAD_X",                  # Tombol 3 (X)
+    "cam": "XUSB_GAMEPAD_Y",                   # Tombol 4 (Y)
 }
+
+ALL_XUSB_BUTTONS = tuple(dict.fromkeys(BUTTON_MAP.values()))
 
 
 def local_ip():
@@ -105,12 +125,15 @@ class Pad:
         else:
             self.pad.release_button(vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT)
 
-        # Tombol utama
-        for name, attr in BUTTON_MAP.items():
+        # Tombol utama (gabungkan alias supaya tidak saling menimpa)
+        pressed_attrs = {
+            attr for name, attr in BUTTON_MAP.items() if btn.get(name)
+        }
+        for attr in ALL_XUSB_BUTTONS:
             code = getattr(vg.XUSB_BUTTON, attr, None)
             if code is None:
                 continue
-            if btn.get(name):
+            if attr in pressed_attrs:
                 self.pad.press_button(code)
             else:
                 self.pad.release_button(code)
