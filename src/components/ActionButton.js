@@ -17,6 +17,7 @@ import useTouchGesture from './useTouchGesture';
  */
 const ActionButton = ({
   label,
+  accessibilityLabel,
   color = colors.accent,
   size = 62,
   onPressIn,
@@ -41,7 +42,9 @@ const ActionButton = ({
     <View
       accessible
       accessibilityRole="button"
-      accessibilityLabel={typeof label === 'string' ? label : undefined}
+      accessibilityLabel={
+        accessibilityLabel || (typeof label === 'string' ? label : undefined)
+      }
       style={[
         styles.button,
         {

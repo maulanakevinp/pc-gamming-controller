@@ -4,6 +4,10 @@
   "private": true,
   "scripts": {
     "android": "react-native run-android",
+    "android:release": "react-native run-android --mode=release",
+    "android:clean": "react-native build-android --tasks clean",
+    "build:android": "react-native build-android --tasks assembleRelease",
+    "build:android:aab": "react-native build-android --tasks bundleRelease",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",

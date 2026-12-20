@@ -48,6 +48,10 @@ BUTTON_MAP = {
     "gearUp": "XUSB_GAMEPAD_RIGHT_SHOULDER",   # Tombol 6 (RB)
     "gearDown": "XUSB_GAMEPAD_LEFT_SHOULDER",  # Tombol 5 (LB)
     "handbrake": "XUSB_GAMEPAD_B",             # Tombol 2 (B)
+    "signalLeft": "XUSB_GAMEPAD_X",            # Tombol 3 (X) — Sein kiri
+    "signalRight": "XUSB_GAMEPAD_A",           # Tombol 1 (A) — Sein kanan
+    "horn": "XUSB_GAMEPAD_LEFT_THUMB",         # Tombol 9 (L3) — Klakson
+    "highBeam": "XUSB_GAMEPAD_Y",              # Tombol 4 (Y) — High beam
     # Shooter / FPS
     "fire": "XUSB_GAMEPAD_RIGHT_SHOULDER",     # Tombol 6 (RB)
     "aim": "XUSB_GAMEPAD_LEFT_SHOULDER",       # Tombol 5 (LB)

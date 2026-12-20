@@ -7,8 +7,8 @@
 export const AXIS_KEYS = ['lx', 'ly', 'rx', 'ry', 'lt', 'rt', 'steer'];
 
 export const DEFAULT_AXIS_CALIBRATION = {
-  deadzone: 0.08,
-  linearity: 0.15,
+  deadzone: 0,
+  linearity: 0,
   rawMin: 0,
   rawMax: 1,
 };

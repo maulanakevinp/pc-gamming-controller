@@ -18,7 +18,7 @@ import { ConnectionState } from '../net/ControllerClient';
  * Layar koneksi ke PC. Pengguna memasukkan alamat IP + port server.
  */
 export default function ConnectScreen({ status, onConnect, onDisconnect, onBack }) {
-  const [ip, setIp] = useState('192.168.1.35');
+  const [ip, setIp] = useState('192.168.1.34');
   const [port, setPort] = useState('9001');
 
   const url = `ws://${ip.trim()}:${port.trim()}`;
@@ -76,7 +76,7 @@ export default function ConnectScreen({ status, onConnect, onDisconnect, onBack 
         <TextInput
           value={ip}
           onChangeText={setIp}
-          placeholder="192.168.1.35"
+          placeholder="192.168.1.34"
           placeholderTextColor={colors.textDim}
           keyboardType="numbers-and-punctuation"
           autoCapitalize="none"

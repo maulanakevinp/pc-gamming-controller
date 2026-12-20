@@ -3,9 +3,16 @@ import {
   applyAxisCurve,
   calibrateAxis,
   createDefaultCalibration,
+  DEFAULT_AXIS_CALIBRATION,
 } from '../src/utils/calibration';
 
 describe('calibration utilities', () => {
+  test('uses 0.0 default deadzone and linearity', () => {
+    expect(DEFAULT_AXIS_CALIBRATION.deadzone).toBe(0);
+    expect(DEFAULT_AXIS_CALIBRATION.linearity).toBe(0);
+    expect(applyAxisCurve(0.5)).toBeCloseTo(0.5, 5);
+  });
+
   test('returns 0 inside deadzone and 1 at full deflection', () => {
     const cfg = { deadzone: 0.2, linearity: 0, rawMin: 0, rawMax: 1 };
     expect(applyAxisCurve(0.15, cfg)).toBe(0);
