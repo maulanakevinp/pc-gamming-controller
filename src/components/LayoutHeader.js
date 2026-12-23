@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Svg, { Path, Line, Circle } from 'react-native-svg';
+import Svg, { Path, Line, Circle, Rect } from 'react-native-svg';
 import { colors, spacing } from '../theme';
 
 /**
- * Header untuk layar kontroler: tombol kembali, judul, indikator koneksi.
+ * Header untuk layar kontroler: tombol kembali, judul, aksi opsional, indikator koneksi.
  */
 export default function LayoutHeader({
   title,
@@ -12,6 +12,7 @@ export default function LayoutHeader({
   status,
   onBack,
   onOpenCalibration,
+  onEditLayout,
 }) {
   const connected = status === 'connected';
   return (
@@ -33,9 +34,59 @@ export default function LayoutHeader({
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       <View style={styles.right}>
+        {onEditLayout ? (
+          <Pressable
+            style={styles.iconBtn}
+            onPress={onEditLayout}
+            hitSlop={8}
+            accessibilityLabel="Atur Layout">
+            <Svg width={18} height={18} viewBox="0 0 24 24">
+              <Rect
+                x={3.5}
+                y={4}
+                width={7}
+                height={7}
+                rx={1.5}
+                stroke={colors.amber}
+                strokeWidth={1.9}
+                fill="none"
+              />
+              <Rect
+                x={13.5}
+                y={4}
+                width={7}
+                height={5}
+                rx={1.5}
+                stroke={colors.amber}
+                strokeWidth={1.9}
+                fill="none"
+              />
+              <Rect
+                x={13.5}
+                y={12}
+                width={7}
+                height={8}
+                rx={1.5}
+                stroke={colors.amber}
+                strokeWidth={1.9}
+                fill="none"
+              />
+              <Rect
+                x={3.5}
+                y={14}
+                width={7}
+                height={6}
+                rx={1.5}
+                stroke={colors.amber}
+                strokeWidth={1.9}
+                fill="none"
+              />
+            </Svg>
+          </Pressable>
+        ) : null}
         {onOpenCalibration ? (
           <Pressable
-            style={styles.calibrationBtn}
+            style={styles.iconBtn}
             onPress={onOpenCalibration}
             hitSlop={8}
             accessibilityLabel="Kalibrasi">
@@ -126,7 +177,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 10,
   },
-  calibrationBtn: {
+  iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,

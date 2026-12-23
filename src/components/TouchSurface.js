@@ -1,4 +1,10 @@
-import React, { createContext, useMemo, useRef } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { View } from 'react-native';
 
 /**
@@ -23,32 +29,74 @@ const contains = (r, x, y) =>
  * array `touches` berisi SEMUA jari. Setiap jari lalu dicocokkan ke area
  * kontrol (zone) berdasarkan koordinat, sehingga tiap jari bisa menggerakkan
  * kontrol yang berbeda secara bersamaan.
+ *
+ * @param {boolean} disabled       nonaktifkan routing kontrol (mis. saat mode edit layout)
+ * @param {number}  layoutVersion  naikkan nilainya untuk mengukur ulang posisi semua zone
  */
-export default function TouchSurface({ style, children, ...rest }) {
+export default function TouchSurface({
+  style,
+  children,
+  disabled = false,
+  layoutVersion = 0,
+  ...rest
+}) {
   const surfaceRef = useRef(null);
   const zones = useRef(new Set());
   const owners = useRef(new Map()); // touch identifier -> zone
   const offset = useRef({ x: 0, y: 0 }); // posisi surface di jendela
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
 
-  const api = useMemo(
-    () => ({
-      surfaceRef,
-      register(zone) {
-        zones.current.add(zone);
-        return () => zones.current.delete(zone);
-      },
-    }),
-    [],
-  );
-
-  const measureOffset = () => {
+  const measureOffset = useCallback(() => {
     const node = surfaceRef.current;
     if (node && typeof node.measureInWindow === 'function') {
       node.measureInWindow((x, y) => {
         offset.current = { x, y };
       });
     }
-  };
+  }, []);
+
+  const remeasureAll = useCallback(() => {
+    measureOffset();
+    zones.current.forEach(zone => {
+      zone.measure?.();
+    });
+  }, [measureOffset]);
+
+  const api = useMemo(
+    () => ({
+      surfaceRef,
+      remeasureAll,
+      register(zone) {
+        zones.current.add(zone);
+        return () => zones.current.delete(zone);
+      },
+    }),
+    [remeasureAll],
+  );
+
+  const handleCancel = useCallback(() => {
+    owners.current.forEach(zone => zone.cb.current.onEnd?.(null));
+    owners.current.clear();
+  }, []);
+
+  // Saat masuk mode disabled, lepaskan sentuhan aktif; saat keluar, ukur ulang semua zone.
+  useEffect(() => {
+    if (disabled) {
+      handleCancel();
+      return undefined;
+    }
+    remeasureAll();
+    const raf =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(remeasureAll)
+        : null;
+    return () => {
+      if (raf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(raf);
+      }
+    };
+  }, [disabled, layoutVersion, handleCancel, remeasureAll]);
 
   // Titik kontrol (relatif ke surface atau jendela, tergantung mode zone).
   const hitPoint = (zone, touch) =>
@@ -68,6 +116,9 @@ export default function TouchSurface({ style, children, ...rest }) {
   const zoneAt = touch => {
     let found = null;
     zones.current.forEach(zone => {
+      if (zone.disabled?.current) {
+        return;
+      }
       const p = hitPoint(zone, touch);
       if (contains(zone.rect.current, p.x, p.y)) {
         found = zone;
@@ -77,6 +128,9 @@ export default function TouchSurface({ style, children, ...rest }) {
   };
 
   const handleStart = event => {
+    if (disabledRef.current) {
+      return;
+    }
     const changed = event.nativeEvent.changedTouches || [];
     for (let i = 0; i < changed.length; i += 1) {
       const touch = changed[i];
@@ -90,6 +144,9 @@ export default function TouchSurface({ style, children, ...rest }) {
   };
 
   const handleMove = event => {
+    if (disabledRef.current) {
+      return;
+    }
     const touches = event.nativeEvent.touches || [];
     for (let i = 0; i < touches.length; i += 1) {
       const touch = touches[i];
@@ -102,6 +159,9 @@ export default function TouchSurface({ style, children, ...rest }) {
   };
 
   const handleEnd = event => {
+    if (disabledRef.current) {
+      return;
+    }
     const changed = event.nativeEvent.changedTouches || [];
     for (let i = 0; i < changed.length; i += 1) {
       const touch = changed[i];
@@ -114,22 +174,17 @@ export default function TouchSurface({ style, children, ...rest }) {
     }
   };
 
-  const handleCancel = () => {
-    owners.current.forEach(zone => zone.cb.current.onEnd?.(null));
-    owners.current.clear();
-  };
-
   return (
     <TouchSurfaceContext.Provider value={api}>
       <View
         ref={surfaceRef}
         style={style}
-        onLayout={measureOffset}
+        onLayout={remeasureAll}
         collapsable={false}
-        onTouchStart={handleStart}
-        onTouchMove={handleMove}
-        onTouchEnd={handleEnd}
-        onTouchCancel={handleCancel}
+        onTouchStart={disabled ? undefined : handleStart}
+        onTouchMove={disabled ? undefined : handleMove}
+        onTouchEnd={disabled ? undefined : handleEnd}
+        onTouchCancel={disabled ? undefined : handleCancel}
         {...rest}>
         {children}
       </View>

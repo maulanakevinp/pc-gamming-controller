@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { StatusBar, StyleSheet, View } from 'react-native';
+import { NativeModules, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors } from './src/theme';
@@ -15,6 +15,11 @@ import {
   createDefaultCalibration,
   DEFAULT_AXIS_CALIBRATION,
 } from './src/utils/calibration';
+import { createDefaultRacingLayout } from './src/utils/racingLayout';
+import {
+  loadRacingLayout,
+  saveRacingLayout,
+} from './src/utils/layoutStorage';
 import { lockLandscape, lockPortrait } from './src/utils/orientation';
 import HomeScreen from './src/screens/HomeScreen';
 import ConnectScreen from './src/screens/ConnectScreen';
@@ -39,8 +44,31 @@ function App() {
   const [calibration, setCalibration] = useState(() =>
     createDefaultCalibration(),
   );
+  const [racingLayout, setRacingLayout] = useState<Record<string, any>>(() =>
+    createDefaultRacingLayout(),
+  );
 
   const { client, status, connect, disconnect } = useControllerClient();
+
+  useEffect(() => {
+    if (!NativeModules?.LayoutStorage) {
+      return undefined;
+    }
+    let cancelled = false;
+    loadRacingLayout().then(loaded => {
+      if (!cancelled) {
+        setRacingLayout(loaded as Record<string, any>);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSaveRacingLayout = useCallback((nextLayout: Record<string, any>) => {
+    setRacingLayout(nextLayout);
+    saveRacingLayout(nextLayout);
+  }, []);
 
   useEffect(() => {
     client?.setCalibration(calibration);
@@ -143,7 +171,13 @@ function App() {
       break;
     case SCREEN.CONTROLLER:
       if (template === 'racing') {
-        content = <RacingScreen {...commonControllerProps} />;
+        content = (
+          <RacingScreen
+            {...commonControllerProps}
+            layout={racingLayout}
+            onSaveLayout={handleSaveRacingLayout}
+          />
+        );
       } else if (template === 'flight') {
         content = <FlightScreen {...commonControllerProps} />;
       } else if (template === 'shooter') {

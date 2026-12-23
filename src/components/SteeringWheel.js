@@ -38,6 +38,7 @@ export function accumulateSteeringAngle(currentAngle, deltaDeg, maxAngle) {
  * @param {number}   maxAngle        sudut maksimum per arah (derajat), default 450 (total 900°)
  * @param {boolean}  autoCenter      kembalikan setir halus ke 0° saat jari dilepas
  * @param {number}   resetSignal     ubah nilainya untuk meluruskan setir ke 0° secara manual
+ * @param {boolean}  disabled        nonaktifkan interaksi putar (mis. saat mode atur layout)
  * @param {function} onChange        callback nilai ternormalisasi -1..1
  */
 const SteeringWheel = ({
@@ -45,6 +46,7 @@ const SteeringWheel = ({
   maxAngle = 450,
   autoCenter = true,
   resetSignal = 0,
+  disabled = false,
   onChange,
 }) => {
   const [angle, setAngle] = useState(0);
@@ -118,6 +120,14 @@ const SteeringWheel = ({
     }
   }, [resetSignal, applyAngle, stopAutoCenter]);
 
+  // Hentikan auto-center saat kontrol dinonaktifkan (mis. masuk mode edit layout).
+  useEffect(() => {
+    if (disabled) {
+      lastTouchDegRef.current = null;
+      stopAutoCenter();
+    }
+  }, [disabled, stopAutoCenter]);
+
   // Bersihkan timer saat unmount.
   useEffect(() => stopAutoCenter, [stopAutoCenter]);
 
@@ -127,12 +137,19 @@ const SteeringWheel = ({
   };
 
   const touch = useTouchGesture({
+    disabled,
     onStart: p => {
+      if (disabled) {
+        return;
+      }
       stopAutoCenter();
       const dist = Math.hypot(p.x - r, p.y - r);
       lastTouchDegRef.current = dist >= deadRadius ? pointToDeg(p.x, p.y) : null;
     },
     onMove: p => {
+      if (disabled) {
+        return;
+      }
       const dist = Math.hypot(p.x - r, p.y - r);
       if (dist < deadRadius) {
         return;
@@ -153,7 +170,7 @@ const SteeringWheel = ({
     },
     onEnd: () => {
       lastTouchDegRef.current = null;
-      if (autoCenterRef.current) {
+      if (!disabled && autoCenterRef.current) {
         startAutoCenter();
       }
     },
@@ -161,8 +178,9 @@ const SteeringWheel = ({
 
   const inner = r * 0.34;
   const rim = r * 0.86;
-  const markerHalfW = Math.max(10, r * 0.11);
-  const markerHalfH = Math.max(6, r * 0.065);
+  const markerHalfW = Math.max(8, r * 0.11);
+  const markerHalfH = Math.max(5, r * 0.065);
+  const compactBadge = size < 170;
   const ratio = Math.max(-1, Math.min(1, angle / (maxAngle || 1)));
   const atLock = Math.abs(ratio) >= 0.99;
   const roundedDeg = Math.round(angle);
@@ -216,8 +234,15 @@ const SteeringWheel = ({
             />
           </G>
         </Svg>
-        <View style={styles.badge} pointerEvents="none">
-          <Text style={[styles.badgeText, atLock && styles.badgeLock]}>
+        <View
+          style={[styles.badge, compactBadge && styles.badgeCompact]}
+          pointerEvents="none">
+          <Text
+            style={[
+              styles.badgeText,
+              compactBadge && styles.badgeTextCompact,
+              atLock && styles.badgeLock,
+            ]}>
             {roundedDeg > 0 ? `+${roundedDeg}°` : `${roundedDeg}°`}
           </Text>
         </View>
@@ -256,10 +281,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  badgeCompact: {
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
   badgeText: {
     color: colors.textDim,
     fontSize: 12,
     fontWeight: '700',
+  },
+  badgeTextCompact: {
+    fontSize: 10,
   },
   badgeLock: {
     color: colors.amber,

@@ -46,22 +46,37 @@ const toPoint = t => ({
  * yang hanya bisa satu jari — berguna untuk layar non-kontroler.
  *
  * @param {object} opts
- * @param {function} opts.onStart  (point) saat jari mulai
- * @param {function} opts.onMove   (point) saat jari bergerak
- * @param {function} opts.onEnd    (point | null) saat jari lepas
+ * @param {function} opts.onStart   (point) saat jari mulai
+ * @param {function} opts.onMove    (point) saat jari bergerak
+ * @param {function} opts.onEnd     (point | null) saat jari lepas
+ * @param {boolean}  opts.disabled  abaikan sentuhan bila true
  */
-export default function useTouchGesture({ onStart, onMove, onEnd }) {
+export default function useTouchGesture({
+  onStart,
+  onMove,
+  onEnd,
+  disabled = false,
+}) {
   const ctx = useContext(TouchSurfaceContext);
   const ref = useRef(null);
   const rect = useRef({ x: 0, y: 0, w: 0, h: 0 });
   const cb = useRef({});
   cb.current = { onStart, onMove, onEnd };
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
   const touchId = useRef(null);
 
   const zoneRef = useRef(null);
   if (!zoneRef.current) {
     seq += 1;
-    zoneRef.current = { id: seq, rect, cb, mode: 'local' };
+    zoneRef.current = {
+      id: seq,
+      rect,
+      cb,
+      disabled: disabledRef,
+      mode: 'local',
+      measure: null,
+    };
   }
   const zone = zoneRef.current;
 
@@ -96,6 +111,8 @@ export default function useTouchGesture({ onStart, onMove, onEnd }) {
     measureWindow(node);
   };
 
+  zone.measure = measure;
+
   useEffect(() => {
     if (!ctx) {
       return undefined;
@@ -112,7 +129,11 @@ export default function useTouchGesture({ onStart, onMove, onEnd }) {
 
   // Fallback: satu jari, memakai event sentuh langsung pada View.
   return {
-    onTouchStart: e => {  const t = firstChanged(e);
+    onTouchStart: e => {
+      if (disabledRef.current) {
+        return;
+      }
+      const t = firstChanged(e);
       if (!t) {
         return;
       }
@@ -120,6 +141,9 @@ export default function useTouchGesture({ onStart, onMove, onEnd }) {
       cb.current.onStart?.(toPoint(t));
     },
     onTouchMove: e => {
+      if (disabledRef.current) {
+        return;
+      }
       const t =
         findById(e.nativeEvent.touches, touchId.current) || firstChanged(e);
       if (!t) {
@@ -128,6 +152,9 @@ export default function useTouchGesture({ onStart, onMove, onEnd }) {
       cb.current.onMove?.(toPoint(t));
     },
     onTouchEnd: e => {
+      if (disabledRef.current) {
+        return;
+      }
       const t = findById(e.nativeEvent.changedTouches, touchId.current);
       if (!t) {
         return;
@@ -136,6 +163,9 @@ export default function useTouchGesture({ onStart, onMove, onEnd }) {
       cb.current.onEnd?.(toPoint(t));
     },
     onTouchCancel: () => {
+      if (disabledRef.current) {
+        return;
+      }
       touchId.current = null;
       cb.current.onEnd?.(null);
     },
