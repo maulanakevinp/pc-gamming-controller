@@ -28,6 +28,23 @@ describe('calibration utilities', () => {
     // midpoint 0.5 -> scaled 0.5, exp = 1 + 0.4 * 2.5 = 2 -> 0.5^2 = 0.25
     expect(calibrateAxis(-0.5, cfg)).toBeCloseTo(-0.25, 5);
   });
+
+  test('applies antiDeadzone while keeping exact 0 at center', () => {
+    const cfg = {
+      deadzone: 0,
+      antiDeadzone: 0.24,
+      linearity: 0,
+      rawMin: 0,
+      rawMax: 1,
+    };
+    expect(calibrateAxis(0, cfg)).toBe(0);
+    // 1° on 900° wheel (~0.0022) immediately clears 0.24 XInput deadzone
+    expect(calibrateAxis(1 / 450, cfg)).toBeGreaterThan(0.24);
+    expect(calibrateAxis(-1 / 450, cfg)).toBeLessThan(-0.24);
+    // Midpoint maps cleanly to 0.24 + 0.5 * 0.76 = 0.62
+    expect(calibrateAxis(0.5, cfg)).toBeCloseTo(0.62, 5);
+    expect(calibrateAxis(1, cfg)).toBe(1);
+  });
 });
 
 describe('ControllerClient calibration integration', () => {

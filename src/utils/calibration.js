@@ -8,6 +8,7 @@ export const AXIS_KEYS = ['lx', 'ly', 'rx', 'ry', 'lt', 'rt', 'steer'];
 
 export const DEFAULT_AXIS_CALIBRATION = {
   deadzone: 0,
+  antiDeadzone: 0,
   linearity: 0,
   rawMin: 0,
   rawMax: 1,
@@ -22,10 +23,12 @@ export function createDefaultCalibration() {
 }
 
 /**
- * Memetakan besaran input 0..1 menggunakan batas min/max, deadzone, dan linearitas.
+ * Memetakan besaran input 0..1 menggunakan batas min/max, deadzone,
+ * linearitas, dan anti-deadzone (kompensasi deadzone bawaan game).
  */
 export function applyAxisCurve(magnitude, cfg = DEFAULT_AXIS_CALIBRATION) {
   const deadzone = cfg?.deadzone ?? 0;
+  const antiDeadzone = Math.max(0, Math.min(0.5, cfg?.antiDeadzone ?? 0));
   const linearity = cfg?.linearity ?? 0;
   const rawMin = cfg?.rawMin ?? 0;
   const rawMax = cfg?.rawMax ?? 1;
@@ -44,7 +47,12 @@ export function applyAxisCurve(magnitude, cfg = DEFAULT_AXIS_CALIBRATION) {
   const norm = (scaled - deadzone) / (1 - deadzone || 1);
   // linearity: 0 = linear, 1 = sangat eksponensial
   const exp = 1 + linearity * 2.5;
-  return Math.pow(norm, exp);
+  const curved = Math.pow(norm, exp);
+  if (curved <= 0) {
+    return 0;
+  }
+
+  return antiDeadzone + curved * (1 - antiDeadzone);
 }
 
 /**

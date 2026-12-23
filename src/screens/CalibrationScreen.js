@@ -15,13 +15,13 @@ import {
   DEFAULT_AXIS_CALIBRATION,
 } from '../utils/calibration';
 
-/** Visualisasi kurva respons sumbu (batas min/max, deadzone, dan linearitas). */
+/** Visualisasi kurva respons sumbu (batas min/max, deadzone, anti-deadzone, linearitas). */
 function CurvePreview({ config }) {
   const w = 240;
   const h = 140;
   const pad = 12;
 
-  const { deadzone, linearity, rawMin, rawMax } = config;
+  const { deadzone, antiDeadzone = 0, linearity, rawMin, rawMax } = config;
   const effectiveDeadzone = Math.max(
     0,
     Math.min(1, rawMin + deadzone * Math.max(0, rawMax - rawMin)),
@@ -32,13 +32,21 @@ function CurvePreview({ config }) {
     const steps = 60;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps; // 0..1 input
-      const mapped = applyAxisCurve(t, { deadzone, linearity, rawMin, rawMax });
+      const mapped = applyAxisCurve(t, {
+        deadzone,
+        antiDeadzone,
+        linearity,
+        rawMin,
+        rawMax,
+      });
       const x = pad + t * (w - pad * 2);
       const y = h - pad - mapped * (h - pad * 2);
       pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
     }
     return pts.join(' ');
-  }, [deadzone, linearity, rawMin, rawMax]);
+  }, [deadzone, antiDeadzone, linearity, rawMin, rawMax]);
+
+  const antiY = h - pad - Math.max(0, Math.min(0.5, antiDeadzone)) * (h - pad * 2);
 
   return (
     <View style={styles.previewWrap}>
@@ -58,6 +66,18 @@ function CurvePreview({ config }) {
           strokeWidth={1}
           strokeDasharray="4 4"
         />
+        {/* garis anti-deadzone */}
+        {antiDeadzone > 0 ? (
+          <Line
+            x1={pad}
+            y1={antiY}
+            x2={w - pad}
+            y2={antiY}
+            stroke={colors.amber}
+            strokeWidth={1}
+            strokeDasharray="4 4"
+          />
+        ) : null}
         <Path d={points} stroke={colors.accent} strokeWidth={2.5} fill="none" />
       </Svg>
       <Text style={styles.previewLabel}>Kurva respons sumbu</Text>
@@ -67,8 +87,18 @@ function CurvePreview({ config }) {
 
 const AXES = ['LX', 'LY', 'RX', 'RY', 'LT', 'RT', 'STEER'];
 
+const AXIS_HINTS = {
+  LX: 'Stick Kiri X / Setir Racing',
+  LY: 'Stick Kiri Y',
+  RX: 'Stick Kanan X (Kamera)',
+  RY: 'Stick Kanan Y (Kamera)',
+  LT: 'Trigger Kiri / Pedal Rem',
+  RT: 'Trigger Kanan / Pedal Gas',
+  STEER: 'Rudder (Flight)',
+};
+
 /**
- * Layar kalibrasi: deadzone, linearitas, dan batas min/max per sumbu.
+ * Layar kalibrasi: deadzone, anti-deadzone, linearitas, dan batas min/max per sumbu.
  */
 export default function CalibrationScreen({
   status = 'idle',
@@ -81,11 +111,22 @@ export default function CalibrationScreen({
   const axisKey = axis.toLowerCase();
   const s = settings?.[axisKey] || DEFAULT_AXIS_CALIBRATION;
 
+  const applyGtaWheelPreset = () => {
+    setAxis('LX');
+    onChange('lx', {
+      deadzone: 0,
+      antiDeadzone: 0.24,
+      linearity: 0,
+      rawMin: 0,
+      rawMax: 1,
+    });
+  };
+
   return (
     <View style={styles.container}>
       <LayoutHeader
         title="Kalibrasi"
-        subtitle={`Sumbu ${axis} • Deadzone & Linearitas`}
+        subtitle={`${axis} — ${AXIS_HINTS[axis]}`}
         status={status}
         onBack={onBack}
       />
@@ -122,6 +163,15 @@ export default function CalibrationScreen({
             color={colors.red}
           />
           <HorizontalSlider
+            label="Anti-Deadzone (Kompensasi Game)"
+            min={0}
+            max={0.4}
+            step={0.01}
+            value={s.antiDeadzone ?? 0}
+            onChange={v => onChange(axisKey, { antiDeadzone: v })}
+            color={colors.amber}
+          />
+          <HorizontalSlider
             label="Linearitas"
             min={0}
             max={1}
@@ -149,6 +199,12 @@ export default function CalibrationScreen({
             color={colors.green}
           />
         </View>
+
+        <Pressable style={styles.presetBtn} onPress={applyGtaWheelPreset}>
+          <Text style={styles.presetText}>
+            Preset Setir 900° GTA V (LX: DZ 0 • Anti-DZ 0.24 • Lin 0)
+          </Text>
+        </Pressable>
 
         <View style={styles.resetRow}>
           <Pressable
@@ -222,6 +278,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
+  },
+  presetBtn: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.panelAlt,
+    borderWidth: 1,
+    borderColor: colors.amber,
+  },
+  presetText: {
+    color: colors.amber,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   resetRow: {
     flexDirection: 'row',
